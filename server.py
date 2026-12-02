@@ -11,8 +11,8 @@ app = Flask(__name__)
 @app.after_request
 def add_cors_headers(response):
     response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
     return response
 
 
@@ -27,8 +27,7 @@ EMAIL_TO = "o.mitrohina@atm.osphere.ru"
 @app.route("/send-report", methods=["POST", "OPTIONS"])
 def send_report():
     if request.method == "OPTIONS":
-        return jsonify({"status": "ok"}), 200
-    # ... остальной код без изменений
+        return "", 204
 
     try:
         fio = request.form.get("fio", "")
@@ -47,7 +46,7 @@ def send_report():
 Подставка: {has_stand}
 Упаковка: {has_pack}
 
-Дата отправки: {datetime.now().strftime('%d.%m.%Y %H:%M')}
+Дата: {datetime.now().strftime('%d.%m.%Y %H:%M')}
 """
 
         msg = MIMEMultipart()
@@ -65,13 +64,12 @@ def send_report():
                 part.add_header("Content-Disposition", f"attachment; filename={file.filename}")
                 msg.attach(part)
 
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
-        server.starttls()
-        server.login(EMAIL_FROM, EMAIL_PASSWORD)
-        server.send_message(msg)
-        server.quit()
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()
+            server.login(EMAIL_FROM, EMAIL_PASSWORD)
+            server.send_message(msg)
 
-        return jsonify({"status": "ok", "message": "Отчёт отправлен"})
+        return jsonify({"status": "ok"})
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
