@@ -1,26 +1,33 @@
 from flask import Flask, request, jsonify
-from flask_cors import CORS
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.base import MIMEBase
 from email import encoders
-import os
 from datetime import datetime
 
 app = Flask(__name__)
-CORS(app)
+
+@app.after_request
+def add_cors_headers(response):
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+    return response
 
 # ============ НАСТРОЙКИ ПОЧТЫ ============
-SMTP_SERVER = "smtp.yandex.ru"
+SMTP_SERVER = "smtp.mail.ru"
 SMTP_PORT = 587
-EMAIL_FROM = "ваш_яндекс@yandex.ru"          # ← замените
-EMAIL_PASSWORD = "пароль_приложения"         # ← пароль приложения Яндекса
+EMAIL_FROM = "mitrohina-olga@mail.ru"          # ← ваша почта Mail.ru
+EMAIL_PASSWORD = "bruhova31116"       # ← пароль приложения Mail.ru
 EMAIL_TO = "o.mitrohina@atm.osphere.ru"
 # ==========================================
 
-@app.route("/send-report", methods=["POST"])
+@app.route("/send-report", methods=["POST", "OPTIONS"])
 def send_report():
+    if request.method == "OPTIONS":
+        return "", 200
+
     try:
         fio = request.form.get("fio", "")
         position = request.form.get("position", "")
@@ -47,20 +54,15 @@ def send_report():
         msg["Subject"] = f"Отчёт УС {serial}"
         msg.attach(MIMEText(body, "plain", "utf-8"))
 
-        # Прикрепляем все файлы
         for key in request.files:
             file = request.files[key]
             if file and file.filename:
                 part = MIMEBase("application", "octet-stream")
                 part.set_payload(file.read())
                 encoders.encode_base64(part)
-                part.add_header(
-                    "Content-Disposition",
-                    f"attachment; filename={file.filename}"
-                )
+                part.add_header("Content-Disposition", f"attachment; filename={file.filename}")
                 msg.attach(part)
 
-        # Отправка
         server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
         server.starttls()
         server.login(EMAIL_FROM, EMAIL_PASSWORD)
@@ -72,10 +74,6 @@ def send_report():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-
 @app.route("/")
 def index():
     return "Сервер отчётов работает"
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
