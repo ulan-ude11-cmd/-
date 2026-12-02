@@ -15,11 +15,6 @@ def add_cors_headers(response):
     response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
     return response
 
-@app.route("/send-report", methods=["POST", "OPTIONS"])
-def send_report():
-    if request.method == "OPTIONS":
-        return jsonify({"status": "ok"}), 200
-    # ... остальной код без изменений
 
 # ============ НАСТРОЙКИ ПОЧТЫ ============
 SMTP_SERVER = "smtp.mail.ru"
@@ -32,7 +27,8 @@ EMAIL_TO = "o.mitrohina@atm.osphere.ru"
 @app.route("/send-report", methods=["POST", "OPTIONS"])
 def send_report():
     if request.method == "OPTIONS":
-        return "", 200
+        return jsonify({"status": "ok"}), 200
+    # ... остальной код без изменений
 
     try:
         fio = request.form.get("fio", "")
